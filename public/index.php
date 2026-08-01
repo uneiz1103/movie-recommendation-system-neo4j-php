@@ -8,71 +8,168 @@ $dotenv->load();
 use Vilas\MovieRecommendationSystem\MovieRepository;
 
 $movieRepository = new MovieRepository();
+$genres = $movieRepository->getAllGenres();
 
-echo "=============================\n";
-echo " Movie Recommendation System \n";
-echo "=============================\n";
-echo "1. Show All Movies\n";
-echo "2. Search Movie by Title\n";
-echo "3. Search Movies by Genre\n";
-echo "4. Search Movies by Actor\n";
-echo "5. Search Movies by Director\n";
-echo "6. Top Rated Movies\n";
-echo "7. Latest Movies\n";
-echo "0. Exit\n\n";
+if (!empty($_GET['genre'])) {
 
-$choice = readline("Enter your choice: ");
+    $movies = $movieRepository->filterByGenre($_GET['genre']);
 
-switch ($choice) {
+} elseif (!empty($_GET['search'])) {
 
-    case 1:
-        $result = $movieRepository->getAllMovies();
-        break;
+    $movies = $movieRepository->searchMovieByTitle($_GET['search']);
 
-    case 2:
-        $title = readline("Enter movie title: ");
-        $result = $movieRepository->searchMovieByTitle($title);
-        break;
+} else {
 
-    case 3:
-        $genre = readline("Enter genre: ");
-        $result = $movieRepository->getMoviesByGenre($genre);
-        break;
+    $movies = $movieRepository->getAllMovies();
 
-    case 4:
-        $actor = readline("Enter actor: ");
-        $result = $movieRepository->getMoviesByActor($actor);
-        break;
-
-    case 5:
-        $director = readline("Enter director: ");
-        $result = $movieRepository->getMoviesByDirector($director);
-        break;
-
-    case 6:
-        $result = $movieRepository->getTopRatedMovies();
-        break;
-
-    case 7:
-        $result = $movieRepository->getLatestMovies();
-        break;
-
-    case 0:
-        exit("Goodbye!\n");
-
-    default:
-        exit("Invalid Choice!\n");
 }
+?>
 
-echo "\n=============================\n";
+<!DOCTYPE html>
+<html lang="en">
 
-foreach ($result as $record) {
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Recommendation System</title>
 
-    $movie = $record->get('m');
+    <link rel="stylesheet" href="css/style.css">
+</head>
 
-    echo "Title : " . $movie->getProperty('title') . PHP_EOL;
-    echo "Year  : " . $movie->getProperty('releaseYear') . PHP_EOL;
-    echo "Rating: " . $movie->getProperty('rating') . PHP_EOL;
+<body>
 
-    echo "-----------------------------\n";
-}
+<header>
+
+    <div class="logo">
+        MovieFlix
+    </div>
+
+    <form class="search-box" method="GET">
+
+        <input
+            type="text"
+            name="search"
+            placeholder="Search movies..."
+            value="<?= $_GET['search'] ?? '' ?>"
+        >
+
+        <button type="submit">Search</button>
+
+    </form>
+
+</header>
+
+<div class="main-container">
+
+    <aside class="sidebar">
+
+        <h2>Filters</h2>
+
+        <form method="GET">
+
+            <label>Genre</label>
+
+            <select name="genre">
+
+                <option value="">All Genres</option>
+
+                <?php foreach ($genres as $record): ?>
+
+                    <?php $genre = $record->get('g'); ?>
+
+                    <option
+                        value="<?= $genre->getProperty('name') ?>"
+                        <?= (($_GET['genre'] ?? '') == $genre->getProperty('name')) ? 'selected' : '' ?>
+                    >
+                        <?= $genre->getProperty('name') ?>
+                    </option>
+
+                <?php endforeach; ?>
+
+            </select>
+
+            <label>Director</label>
+
+            <select>
+                <option>All Directors</option>
+            </select>
+
+            <label>Actor</label>
+
+            <select>
+                <option>All Actors</option>
+            </select>
+
+            <label>Release Year</label>
+
+            <select>
+                <option>All Years</option>
+            </select>
+
+            <label>Language</label>
+
+            <select>
+                <option>All Languages</option>
+            </select>
+
+            <label>Country</label>
+
+            <select>
+                <option>All Countries</option>
+            </select>
+
+        <button type="submit" class="filter-btn">
+            Apply Filters
+        </button>
+
+        </form>
+
+    </aside>
+
+    <section class="content">
+
+        <div class="movie-container">
+
+            <?php foreach($movies as $record): ?>
+
+                <?php $movie = $record->get('m'); ?>
+
+                <div class="movie-card">
+
+                    <div class="poster">
+                        Image
+                    </div>
+
+                    <div class="movie-info">
+
+                        <h3><?= $movie->getProperty('title') ?></h3>
+
+                        <p> Rating :
+                            <?= $movie->getProperty('rating') ?>
+                        </p>
+
+                        <p>Year :
+                            <?= $movie->getProperty('releaseYear') ?>
+                        </p>
+
+                        <a
+                            href="movie.php?id=<?= $movie->getProperty('movieId') ?>"
+                            class="btn">
+
+                            View Details
+
+                        </a>
+
+                    </div>
+
+                </div>
+
+            <?php endforeach; ?>
+
+        </div>
+
+    </section>
+
+</div>
+
+</body>

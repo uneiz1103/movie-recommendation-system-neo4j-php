@@ -36,15 +36,16 @@ class MovieRepository
 
     public function searchMovieByTitle($title)
     {
-        $cypher = "
-            MATCH (m:Movie)
-            WHERE toLower(m.title) CONTAINS toLower(\$title)
-            RETURN m
-        ";
+    $cypher = "
+        MATCH (m:Movie)
+        WHERE toLower(m.title) CONTAINS toLower(\$title)
+        RETURN m
+        ORDER BY m.rating DESC
+    ";
 
-        return $this->client->run($cypher, [
-            'title' => $title
-        ]);
+    return $this->client->run($cypher, [
+        'title' => $title
+    ]);
     }
 
     public function getMoviesByGenre($genre)
@@ -111,6 +112,31 @@ class MovieRepository
 
         return $this->client->run($cypher, [
             'limit' => (int)$limit
+        ]);
+    }
+
+    public function getAllGenres()
+    {
+        $cypher = "
+            MATCH (g:Genre)
+            RETURN g
+            ORDER BY g.name
+        ";
+
+        return $this->client->run($cypher);
+    }
+
+    public function filterByGenre($genre)
+    {
+        $cypher = "
+            MATCH (m:Movie)-[:HAS_GENRE]->(g:Genre)
+            WHERE g.name = \$genre
+            RETURN m
+            ORDER BY m.rating DESC
+        ";
+
+        return $this->client->run($cypher, [
+            'genre' => $genre
         ]);
     }
 }
