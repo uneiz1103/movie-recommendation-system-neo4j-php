@@ -8,32 +8,68 @@ $dotenv->load();
 use Vilas\MovieRecommendationSystem\MovieRepository;
 
 $movieRepository = new MovieRepository();
+
 $genres = $movieRepository->getAllGenres();
+$directors = $movieRepository->getAllDirectors();
 
-if (!empty($_GET['genre'])) {
+$actors = $movieRepository->getAllActors();
+$years = $movieRepository->getAllYears();
 
-    $movies = $movieRepository->filterByGenre($_GET['genre']);
+$languages = $movieRepository->getAllLanguages();
+$countries = $movieRepository->getAllCountries();
 
-} elseif (!empty($_GET['search'])) {
+$search = $_GET['search'] ?? '';
+$genre = $_GET['genre'] ?? '';
+$director = $_GET['director'] ?? '';
 
-    $movies = $movieRepository->searchMovieByTitle($_GET['search']);
+$actor = $_GET['actor'] ?? '';
+$year = $_GET['year'] ?? '';
+
+$language = $_GET['language'] ?? '';
+$country = $_GET['country'] ?? '';
+
+if (
+    !empty($genre) ||
+    !empty($director) ||
+    !empty($actor) ||
+    !empty($year)
+) {
+
+    
+    $movies = $movieRepository->filterMovies(
+        $genre,
+        $director,
+        $actor,
+        $year,
+        $language,
+        $country
+    );
+
+} elseif (!empty($search)) {
+
+    $movies = $movieRepository->searchMovieByTitle($search);
 
 } else {
 
     $movies = $movieRepository->getAllMovies();
 
 }
+
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
+
     <meta charset="UTF-8">
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Movie Recommendation System</title>
 
     <link rel="stylesheet" href="css/style.css">
+
 </head>
 
 <body>
@@ -50,10 +86,12 @@ if (!empty($_GET['genre'])) {
             type="text"
             name="search"
             placeholder="Search movies..."
-            value="<?= $_GET['search'] ?? '' ?>"
+            value="<?= htmlspecialchars($search) ?>"
         >
 
-        <button type="submit">Search</button>
+        <button type="submit">
+            Search
+        </button>
 
     </form>
 
@@ -75,13 +113,13 @@ if (!empty($_GET['genre'])) {
 
                 <?php foreach ($genres as $record): ?>
 
-                    <?php $genre = $record->get('g'); ?>
+                    <?php $g = $record->get('g'); ?>
 
                     <option
-                        value="<?= $genre->getProperty('name') ?>"
-                        <?= (($_GET['genre'] ?? '') == $genre->getProperty('name')) ? 'selected' : '' ?>
+                        value="<?= $g->getProperty('name') ?>"
+                        <?= ($genre == $g->getProperty('name')) ? 'selected' : '' ?>
                     >
-                        <?= $genre->getProperty('name') ?>
+                        <?= $g->getProperty('name') ?>
                     </option>
 
                 <?php endforeach; ?>
@@ -90,37 +128,114 @@ if (!empty($_GET['genre'])) {
 
             <label>Director</label>
 
-            <select>
-                <option>All Directors</option>
+            <select name="director">
+
+                <option value="">All Directors</option>
+
+                <?php foreach ($directors as $record): ?>
+
+                    <?php $d = $record->get('d'); ?>
+
+                    <option
+                        value="<?= $d->getProperty('name') ?>"
+                        <?= ($director == $d->getProperty('name')) ? 'selected' : '' ?>
+                    >
+                        <?= $d->getProperty('name') ?>
+                    </option>
+
+                <?php endforeach; ?>
+
             </select>
 
             <label>Actor</label>
 
-            <select>
-                <option>All Actors</option>
+            <select name="actor">
+
+                <option value="">All Actors</option>
+
+                <?php foreach ($actors as $record): ?>
+
+                    <?php $a = $record->get('a'); ?>
+
+                    <option
+                        value="<?= $a->getProperty('name') ?>"
+                        <?= ($actor == $a->getProperty('name')) ? 'selected' : '' ?>
+                    >
+                        <?= $a->getProperty('name') ?>
+                    </option>
+
+                <?php endforeach; ?>
+
             </select>
 
             <label>Release Year</label>
 
-            <select>
-                <option>All Years</option>
+            <select name="year">
+
+                <option value="">All Years</option>
+
+                <?php foreach ($years as $record): ?>
+
+                    <option
+                        value="<?= $record->get('year') ?>"
+                        <?= ($year == $record->get('year')) ? 'selected' : '' ?>
+                    >
+                        <?= $record->get('year') ?>
+                    </option>
+
+                <?php endforeach; ?>
+
             </select>
 
             <label>Language</label>
 
-            <select>
-                <option>All Languages</option>
+            <select name="language">
+
+                <option value="">All Languages</option>
+
+                <?php foreach ($languages as $record): ?>
+
+                    <?php $l = $record->get('l'); ?>
+
+                    <option
+                        value="<?= $l->getProperty('name') ?>"
+                        <?= ($language == $l->getProperty('name')) ? 'selected' : '' ?>
+                    >
+                        <?= $l->getProperty('name') ?>
+                    </option>
+
+                <?php endforeach; ?>
+
             </select>
 
             <label>Country</label>
 
-            <select>
-                <option>All Countries</option>
+            <select name="country">
+
+                <option value="">All Countries</option>
+
+                <?php foreach ($countries as $record): ?>
+
+                    <?php $c = $record->get('c'); ?>
+
+                    <option
+                        value="<?= $c->getProperty('name') ?>"
+                        <?= ($country == $c->getProperty('name')) ? 'selected' : '' ?>
+                    >
+                        <?= $c->getProperty('name') ?>
+                    </option>
+
+                <?php endforeach; ?>
+
             </select>
 
-        <button type="submit" class="filter-btn">
-            Apply Filters
-        </button>
+            <a href="index.php" class="reset-btn">
+                Reset Filters
+            </a>
+
+            <button type="submit" class="filter-btn">
+                Apply Filters
+            </button>
 
         </form>
 
@@ -130,25 +245,27 @@ if (!empty($_GET['genre'])) {
 
         <div class="movie-container">
 
-            <?php foreach($movies as $record): ?>
+            <?php foreach ($movies as $record): ?>
 
                 <?php $movie = $record->get('m'); ?>
 
                 <div class="movie-card">
 
                     <div class="poster">
-                        Image
+                        IMAGE
                     </div>
 
                     <div class="movie-info">
 
                         <h3><?= $movie->getProperty('title') ?></h3>
 
-                        <p> Rating :
+                        <p>
+                            Rating :
                             <?= $movie->getProperty('rating') ?>
                         </p>
 
-                        <p>Year :
+                        <p>
+                            Year :
                             <?= $movie->getProperty('releaseYear') ?>
                         </p>
 
@@ -173,3 +290,5 @@ if (!empty($_GET['genre'])) {
 </div>
 
 </body>
+
+</html>

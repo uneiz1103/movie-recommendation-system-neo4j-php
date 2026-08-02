@@ -166,3 +166,19 @@ header{
     margin:0;
 }
 
+.reset-btn{
+    display:block;
+    margin-top:12px;
+    text-align:center;
+    background:#555;
+    color:#fff;
+    text-decoration:none;
+    padding:10px;
+    border-radius:6px;
+    transition:.3s;
+}
+
+.reset-btn:hover{
+    background:#333;
+}
+
