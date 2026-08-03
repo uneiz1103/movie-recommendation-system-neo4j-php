@@ -1,5 +1,8 @@
 <?php
 
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
+
 require_once __DIR__ . '/../vendor/autoload.php';
 
 $dotenv = Dotenv\Dotenv::createImmutable(__DIR__ . '/../');
@@ -11,7 +14,14 @@ $movieRepository = new MovieRepository();
 
 $id = $_GET['id'] ?? 0;
 
-$movie = $movieRepository->getMovieById($id)->first()->get('m');
+$result = $movieRepository->getMovieById($id)->first();
+
+$movie = $result->get('m');
+$directors = $result->get('directors');
+$actors = $result->get('actors');
+$genres = $result->get('genres');
+$languages = $result->get('languages');
+$countries = $result->get('countries');
 
 ?>
 
@@ -32,20 +42,90 @@ $movie = $movieRepository->getMovieById($id)->first()->get('m');
 
 <body>
 
-<div class="container">
+    <div class="movie-details-container">
 
-    <h1><?= $movie->getProperty('title') ?></h1>
+        <div class="movie-header">
 
-    <br>
+            <div class="movie-poster">
+                🎬
+            </div>
 
-    <p><strong>Rating:</strong> <?= $movie->getProperty('rating') ?></p>
+            <div class="movie-title-section">
 
-    <p><strong>Release Year:</strong> <?= $movie->getProperty('releaseYear') ?></p>
+                <h1><?= $movie->getProperty('title') ?></h1>
 
-    <p><strong>Runtime:</strong> <?= $movie->getProperty('runtimeMin') ?> Minutes</p>
+                <div class="movie-meta">
 
-</div>
+                    <span class="rating-badge">
+                        ⭐ <?= $movie->getProperty('rating') ?>
+                    </span>
+
+                    <span>
+                        📅 <?= $movie->getProperty('releaseYear') ?>
+                    </span>
+
+                    <span>
+                        ⏱ <?= $movie->getProperty('runtimeMin') ?> min
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="details-grid">
+
+            <div class="detail-card">
+
+                <h3>🎬 Director</h3>
+
+                <p><?= implode(', ', iterator_to_array($directors)) ?></p>
+
+            </div>
+
+            <div class="detail-card">
+
+                <h3>👤 Actors</h3>
+
+                <p><?= implode(', ', iterator_to_array($actors)) ?></p>
+
+            </div>
+
+            <div class="detail-card">
+
+                <h3>🎭 Genre</h3>
+
+                <p><?= implode(', ', iterator_to_array($genres)) ?></p>
+
+            </div>
+
+            <div class="detail-card">
+
+                <h3>🌐 Language</h3>
+
+                <p><?= implode(', ', iterator_to_array($languages)) ?></p>
+
+            </div>
+
+            <div class="detail-card">
+
+                <h3>🌍 Country</h3>
+
+                <p><?= implode(', ', iterator_to_array($countries)) ?></p>
+
+            </div>
+
+        </div>
+
+        <div style="margin-top:40px;">
+
+            <a href="index.php" class="btn">
+                ← Back to Movies
+            </a>
+
+        </div>
+
+    </div>
 
 </body>
-
-</html>

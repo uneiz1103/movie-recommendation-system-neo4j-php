@@ -9,14 +9,17 @@ use Vilas\MovieRecommendationSystem\MovieRepository;
 
 $movieRepository = new MovieRepository();
 
-$genres = $movieRepository->getAllGenres();
-$directors = $movieRepository->getAllDirectors();
+$filters = $movieRepository->getFilterData();
 
-$actors = $movieRepository->getAllActors();
-$years = $movieRepository->getAllYears();
 
-$languages = $movieRepository->getAllLanguages();
-$countries = $movieRepository->getAllCountries();
+$genres = $filters['genres'];
+$directors = $filters['directors'];
+
+$actors = $filters['actors'];
+$years = $filters['years'];
+
+$languages = $filters['languages'];
+$countries = $filters['countries'];
 
 $search = $_GET['search'] ?? '';
 $genre = $_GET['genre'] ?? '';
@@ -32,10 +35,11 @@ if (
     !empty($genre) ||
     !empty($director) ||
     !empty($actor) ||
-    !empty($year)
+    !empty($year) ||
+    !empty($language) ||
+    !empty($country)
 ) {
 
-    
     $movies = $movieRepository->filterMovies(
         $genre,
         $director,
@@ -44,6 +48,7 @@ if (
         $language,
         $country
     );
+
 
 } elseif (!empty($search)) {
 
@@ -75,9 +80,8 @@ if (
 <body>
 
 <header>
-
     <div class="logo">
-        MovieFlix
+        🎬 MovieFlix
     </div>
 
     <form class="search-box" method="GET">
@@ -243,49 +247,58 @@ if (
 
     <section class="content">
 
-        <div class="movie-container">
+    <div class="movie-container">
 
-            <?php foreach ($movies as $record): ?>
+        <?php foreach ($movies as $record): ?>
 
-                <?php $movie = $record->get('m'); ?>
+            <?php
+                $movie = $record->get('m');
+                $genre = $record->get('genre');
+            ?>
 
-                <div class="movie-card">
+            <div class="movie-card">
 
-                    <div class="poster">
-                        IMAGE
-                    </div>
+                <div class="poster">
 
-                    <div class="movie-info">
+                    <span class="movie-rating">
+                        ⭐ <?= $movie->getProperty('rating') ?>
+                    </span>
 
-                        <h3><?= $movie->getProperty('title') ?></h3>
-
-                        <p>
-                            Rating :
-                            <?= $movie->getProperty('rating') ?>
-                        </p>
-
-                        <p>
-                            Year :
-                            <?= $movie->getProperty('releaseYear') ?>
-                        </p>
-
-                        <a
-                            href="movie.php?id=<?= $movie->getProperty('movieId') ?>"
-                            class="btn">
-
-                            View Details
-
-                        </a>
-
-                    </div>
+                    🎬
 
                 </div>
 
-            <?php endforeach; ?>
+                <div class="movie-info">
 
-        </div>
+                    <h3><?= htmlspecialchars($movie->getProperty('title')) ?></h3>
 
-    </section>
+                    <p>
+                        📅 <?= $movie->getProperty('releaseYear') ?>
+                    </p>
+
+                    <span class="genre-badge">
+                        <?= htmlspecialchars($genre) ?>
+                    </span>
+
+                    <br>
+
+                    <a
+                        href="movie.php?id=<?= (int)$movie->getProperty('movieId') ?>"
+                        class="btn">
+
+                        View Details
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        <?php endforeach; ?>
+
+    </div>
+
+</section>
 
 </div>
 

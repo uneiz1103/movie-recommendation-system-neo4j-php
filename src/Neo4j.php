@@ -4,20 +4,28 @@ namespace Vilas\MovieRecommendationSystem;
 
 use Laudis\Neo4j\ClientBuilder;
 use Laudis\Neo4j\Authentication\Authenticate;
+use Laudis\Neo4j\Contracts\ClientInterface;
 
-class Neo4j
+final class Neo4j
 {
-    public static function getClient()
+    private static ?ClientInterface $client = null;
+
+    public static function getClient(): ClientInterface
     {
-        return ClientBuilder::create()
-            ->withDriver(
-                'default',
-                Config::uri(),
-                Authenticate::basic(
-                    Config::username(),
-                    Config::password()
+        if (self::$client === null) {
+
+            self::$client = ClientBuilder::create()
+                ->withDriver(
+                    'default',
+                    Config::uri(),
+                    Authenticate::basic(
+                        Config::username(),
+                        Config::password()
+                    )
                 )
-            )
-            ->build();
+                ->build();
+        }
+
+        return self::$client;
     }
 }
