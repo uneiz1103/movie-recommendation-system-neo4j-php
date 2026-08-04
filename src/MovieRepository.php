@@ -16,15 +16,14 @@ class MovieRepository
     {
         $cypher = "
             MATCH (m:Movie)
-                OPTIONAL MATCH (m)-[:HAS_GENRE]->(g:Genre)
 
-                RETURN
-                    m,
-                    head(collect(g.name)) AS genre
+            OPTIONAL MATCH (m)-[:HAS_GENRE]->(g:Genre)
 
-                ORDER BY m.rating DESC
+            RETURN
+                m,
+                head(collect(g.name)) AS genre
 
-                LIMIT 20
+            LIMIT 20
         ";
 
         return $this->client->run($cypher);

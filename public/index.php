@@ -5,6 +5,7 @@ require_once __DIR__ . '/../vendor/autoload.php';
 $dotenv = Dotenv\Dotenv::createImmutable(__DIR__ . '/../');
 $dotenv->load();
 
+
 use Vilas\MovieRecommendationSystem\MovieRepository;
 
 $movieRepository = new MovieRepository();
@@ -57,7 +58,6 @@ if (
 } else {
 
     $movies = $movieRepository->getAllMovies();
-
 }
 
 ?>

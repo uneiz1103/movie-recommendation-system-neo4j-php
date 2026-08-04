@@ -1,0 +1,11 @@
+services:
+
+  php:
+    build: .
+    container_name: movieflix-app
+
+    ports:
+      - "8000:8000"
+
+    volumes:
+      - .:/app
