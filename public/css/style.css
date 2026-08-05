@@ -386,3 +386,89 @@ header {
     font-size: 13px;
 
 }
+
+.results-info{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+
+    background:#1f2937;
+    color:#fff;
+
+    padding:12px 20px;
+
+    border-radius:8px;
+
+    margin-bottom:25px;
+
+    font-size:15px;
+}
+
+.results-info strong{
+    color:#facc15;
+}
+
+/* Pagination */
+
+.pagination-container{
+    margin:40px 0;
+}
+
+.results-info{
+    text-align:center;
+    color:#cbd5e1;
+    margin-bottom:20px;
+    font-size:15px;
+}
+
+.results-info strong{
+    color:#facc15;
+}
+
+.pagination{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+}
+
+.page-number,
+.page-btn{
+
+    text-decoration:none;
+
+    padding:10px 18px;
+
+    border-radius:8px;
+
+    background:#262626;
+
+    color:white;
+
+    transition:.25s;
+}
+
+.page-number:hover,
+.page-btn:hover{
+
+    background:#ff1c1c;
+
+    color:white;
+}
+
+.page-number.active{
+
+    background:#ff1c1c;
+
+    font-weight:bold;
+}
+
+.dots{
+
+    color:white;
+
+    font-size:18px;
+
+    padding:0 6px;
+}

@@ -12,8 +12,10 @@ class MovieRepository
     }
 
 
-    public function getAllMovies()
+    public function getAllMovies($page = 1, $limit = 20)
     {
+        $skip = ($page - 1) * $limit;
+
         $cypher = "
             MATCH (m:Movie)
 
@@ -23,7 +25,21 @@ class MovieRepository
                 m,
                 head(collect(g.name)) AS genre
 
-            LIMIT 20
+            SKIP \$skip
+            LIMIT \$limit
+        ";
+
+        return $this->client->run($cypher, [
+            'skip' => $skip,
+            'limit' => $limit
+        ]);
+    }
+
+    public function getTotalMovies()
+    {
+        $cypher = "
+            MATCH (m:Movie)
+            RETURN count(m) AS total
         ";
 
         return $this->client->run($cypher);
@@ -54,32 +70,55 @@ class MovieRepository
         ]);
     }
 
-    public function searchMovieByTitle($title)
+    public function searchMovieByTitle($title, $page = 1, $limit = 20)
+    {
+        $skip = ($page - 1) * $limit;
+
+        $cypher = "
+            MATCH (m:Movie)
+
+            WHERE
+                toLower(m.title) = toLower(\$title)
+                OR
+                toLower(m.title) STARTS WITH toLower(\$title)
+
+            OPTIONAL MATCH (m)-[:HAS_GENRE]->(g:Genre)
+
+            RETURN
+                m,
+                head(collect(g.name)) AS genre
+
+            ORDER BY
+                CASE
+                    WHEN toLower(m.title) = toLower(\$title)
+                    THEN 0
+                    ELSE 1
+                END,
+                m.rating DESC
+
+            SKIP \$skip
+            LIMIT \$limit
+        ";
+
+        return $this->client->run($cypher, [
+            'title' => trim($title),
+            'skip' => $skip,
+            'limit' => $limit
+        ]);
+    }
+
+    public function getSearchMovieCount($title)
     {
         $cypher = "
-                MATCH (m:Movie)
+            MATCH (m:Movie)
 
-                WHERE
-                    toLower(m.title) = toLower(\$title)
-                    OR
-                    toLower(m.title) STARTS WITH toLower(\$title)
+            WHERE
+                toLower(m.title) = toLower(\$title)
+                OR
+                toLower(m.title) STARTS WITH toLower(\$title)
 
-                OPTIONAL MATCH (m)-[:HAS_GENRE]->(g:Genre)
-
-                RETURN
-                    m,
-                    head(collect(g.name)) AS genre
-
-                ORDER BY
-                    CASE
-                        WHEN toLower(m.title) = toLower(\$title)
-                        THEN 0
-                        ELSE 1
-                    END,
-                    m.rating DESC
-
-                    LIMIT 20
-            ";
+            RETURN count(m) AS total
+        ";
 
         return $this->client->run($cypher, [
             'title' => trim($title)
@@ -164,17 +203,21 @@ class MovieRepository
         ];
     }
 
-    public function filterMovies(
+    public function filterMovies
+    (
         $genre = '',
         $director = '',
         $actor = '',
         $year = '',
         $language = '',
-        $country = ''
-    ) {
+        $country = '',
+        $page = 1,
+        $limit = 20
+) {
         $cypher = "MATCH (m:Movie)\n";
 
         $params = [];
+        $skip = ($page - 1) * $limit;
 
         if (!empty($genre)) {
             $cypher .= "
@@ -229,9 +272,78 @@ class MovieRepository
                 m,
                 head(collect(g.name)) AS genre
 
-            ORDER BY m.rating DESC
+        ORDER BY m.rating DESC
+
+        SKIP $skip
+        LIMIT $limit
 
             ";
+
+        $params['skip'] = $skip;
+        $params['limit'] = $limit;
+
+        return $this->client->run($cypher, $params);
+    }
+
+    public function getFilteredMovieCount(
+        $genre = '',
+        $director = '',
+        $actor = '',
+        $year = '',
+        $language = '',
+        $country = ''
+    )
+    {
+        $cypher = "MATCH (m:Movie)\n";
+
+        $params = [];
+
+        if (!empty($genre)) {
+            $cypher .= "
+            MATCH (m)-[:HAS_GENRE]->(g:Genre {name:\$genre})
+            ";
+            $params['genre'] = $genre;
+        }
+
+        if (!empty($director)) {
+            $cypher .= "
+            MATCH (:Director {name:\$director})-[:DIRECTED]->(m)
+            ";
+            $params['director'] = $director;
+        }
+
+        if (!empty($actor)) {
+            $cypher .= "
+            MATCH (:Actor {name:\$actor})-[:ACTED_IN]->(m)
+            ";
+            $params['actor'] = $actor;
+        }
+
+        if (!empty($language)) {
+            $cypher .= "
+            MATCH (m)-[:IN_LANGUAGE]->(:Language {name:\$language})
+            ";
+            $params['language'] = $language;
+        }
+
+        if (!empty($country)) {
+            $cypher .= "
+            MATCH (m)-[:MADE_IN]->(:Country {name:\$country})
+            ";
+            $params['country'] = $country;
+        }
+
+        if (!empty($year)) {
+            $cypher .= "
+            WHERE m.releaseYear = \$year
+            ";
+
+            $params['year'] = (int)$year;
+        }
+
+        $cypher .= "
+        RETURN count(DISTINCT m) AS total
+        ";
 
         return $this->client->run($cypher, $params);
     }

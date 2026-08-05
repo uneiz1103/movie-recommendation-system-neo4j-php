@@ -32,6 +32,15 @@ $year = $_GET['year'] ?? '';
 $language = $_GET['language'] ?? '';
 $country = $_GET['country'] ?? '';
 
+$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+
+if ($page < 1) {
+    $page = 1;
+}
+
+$limit = 20;
+$queryParams = $_GET;
+
 if (
     !empty($genre) ||
     !empty($director) ||
@@ -47,18 +56,50 @@ if (
         $actor,
         $year,
         $language,
-        $country
+        $country,
+        $page,
+        $limit
     );
 
+    $totalMovies = $movieRepository
+        ->getFilteredMovieCount(
+            $genre,
+            $director,
+            $actor,
+            $year,
+            $language,
+            $country
+        )
+        ->first()
+        ->get('total');
 
 } elseif (!empty($search)) {
 
-    $movies = $movieRepository->searchMovieByTitle($search);
+    $movies = $movieRepository->searchMovieByTitle(
+        $search,
+        $page,
+        $limit
+    );
+
+    $totalMovies = $movieRepository
+        ->getSearchMovieCount($search)
+        ->first()
+        ->get('total');
 
 } else {
 
-    $movies = $movieRepository->getAllMovies();
+    $movies = $movieRepository->getAllMovies(
+        $page,
+        $limit
+    );
+
+    $totalMovies = $movieRepository
+        ->getTotalMovies()
+        ->first()
+        ->get('total');
 }
+
+$totalPages = ceil($totalMovies / $limit);
 
 ?>
 
@@ -247,7 +288,7 @@ if (
 
     <section class="content">
 
-    <div class="movie-container">
+        <div class="movie-container">
 
         <?php foreach ($movies as $record): ?>
 
@@ -297,6 +338,102 @@ if (
         <?php endforeach; ?>
 
     </div>
+
+    <?php
+        $startMovie = ($page - 1) * $limit + 1;
+        $endMovie = min($page * $limit, $totalMovies);
+        ?>
+
+    <div class="pagination-container">
+
+    <?php
+    $startMovie = ($page - 1) * $limit + 1;
+    $endMovie = min($page * $limit, $totalMovies);
+    ?>
+
+    <div class="results-info">
+        <span>
+            Showing <strong><?= $startMovie ?></strong>–
+            <strong><?= $endMovie ?></strong>
+            of
+            <strong><?= $totalMovies ?></strong> movies
+        </span>
+    </div>
+
+    <div class="pagination">
+
+        <?php if ($page > 1): ?>
+
+            <?php $queryParams['page'] = $page - 1; ?>
+
+            <a class="page-btn"
+                href="?<?= http_build_query($queryParams) ?>">
+                ← Previous
+            </a>
+
+        <?php endif; ?>
+
+        <?php
+        $start = max(1, $page - 2);
+        $end = min($totalPages, $page + 2);
+        ?>
+
+        <?php if ($start > 1): ?>
+
+            <?php $queryParams['page'] = 1; ?>
+
+            <a class="page-number"
+               href="?<?= http_build_query($queryParams) ?>">
+                1
+            </a>
+
+            <?php if ($start > 2): ?>
+                <span class="dots">...</span>
+            <?php endif; ?>
+
+        <?php endif; ?>
+
+        <?php for ($i = $start; $i <= $end; $i++): ?>
+
+            <?php $queryParams['page'] = $i; ?>
+
+            <a
+                class="page-number <?= $i == $page ? 'active' : '' ?>"
+                href="?<?= http_build_query($queryParams) ?>">
+                <?= $i ?>
+            </a>
+
+        <?php endfor; ?>
+
+        <?php if ($end < $totalPages): ?>
+
+            <?php if ($end < $totalPages - 1): ?>
+                <span class="dots">...</span>
+            <?php endif; ?>
+
+            <?php $queryParams['page'] = $totalPages; ?>
+
+            <a class="page-number"
+               href="?<?= http_build_query($queryParams) ?>">
+                <?= $totalPages ?>
+            </a>
+
+        <?php endif; ?>
+
+        <?php if ($page < $totalPages): ?>
+
+            <?php $queryParams['page'] = $page + 1; ?>
+
+            <a class="page-btn"
+               href="?<?= http_build_query($queryParams) ?>">
+                Next →
+            </a>
+
+        <?php endif; ?>
+
+    </div>
+
+</div>
 
 </section>
 
